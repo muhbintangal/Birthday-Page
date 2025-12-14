@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Happy Birthday Sayang ❤️</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        /* --- CSS VARIABLES & RESET --- */
+        :root {
+            --bg-color: #fff0f5;
+            --card-bg: #ffffff;
+            --primary-color: #d88195;
+            --text-color: #5a4848;
+            --accent-color: #ffb7b2;
+            
+            --puzzle-size: 300px;
+            
+            /* Ukuran Buku (Laptop Mode) */
+            --book-width: 360px;  
+            --book-height: 500px; 
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            /* FONT DIUBAH KE ARIAL */
+            font-family: 'Arial', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            overflow-x: hidden;
+            scroll-behavior: smooth;
+        }
+
+        /* --- TYPOGRAPHY --- */
+        h1, h2, h3 { 
+            color: var(--primary-color);
+            font-weight: bold; 
+        }
+        
+        p { line-height: 1.8; font-size: 1rem; }
+
+        /* --- UTILITIES --- */
+        .container { width: 90%; max-width: 800px; margin: 0 auto; padding: 2rem 0; }
+        .section { padding: 4rem 0; opacity: 0; transform: translateY(30px); transition: all 1s ease-out; }
+        .section.visible { opacity: 1; transform: translateY(0); }
+
+        /* --- HEADER --- */
+        header {
+            height: 100vh;
+            display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center;
+            background: radial-gradient(circle, #fff0f5 0%, #ffe4e1 100%);
+            position: relative; z-index: 2;
+        }
+        header h1 { font-size: 4rem; margin-bottom: 1rem; animation: fadeIn 2s ease-in-out; }
+        header p { font-size: 1.2rem; color: #886f6f; animation: fadeIn 3s ease-in-out; }
+        .scroll-down { position: absolute; bottom: 30px; font-size: 2rem; color: var(--primary-color); animation: bounce 2s infinite; }
+
+        /* --- OVERLAY START --- */
+        #overlay-start {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle, #fff0f5 0%, #ffe4e1 100%);
+            display: flex; justify-content: center; align-items: center;
+            z-index: 9999; transition: opacity 1s ease-out;
+        }
+        .overlay-content { text-align: center; padding: 20px; }
+        .overlay-content h1 { font-size: 3rem; margin-bottom: 10px; animation: bounce 2s infinite; }
+        
+        .start-btn {
+            background: var(--primary-color); color: white; border: none;
+            padding: 15px 40px; font-size: 1.2rem; border-radius: 50px;
+            cursor: pointer; font-family: 'Arial', sans-serif; font-weight: bold;
+            margin-top: 20px; box-shadow: 0 5px 15px rgba(216, 129, 149, 0.4);
+            transition: transform 0.2s;
+        }
+        .start-btn:hover { transform: scale(1.1); background: #c06c80; }
+
+        /* --- RAIN OF MEMORIES --- */
+        #memory-rain-container { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; overflow: hidden; }
+        .rain-drop { position: absolute; opacity: 0.7; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); animation: fall linear forwards; }
+        
+        @keyframes fall {
+            0% { transform: translateY(-100px) rotate(0deg); opacity: 0; }
+            10% { opacity: 0.8; }
+            90% { opacity: 0.8; }
+            100% { transform: translateY(110vh) rotate(20deg); opacity: 0; }
+        }
+
+        /* --- MESSAGE BOX --- */
+        .message-box {
+            background: var(--card-bg); padding: 2rem; border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(216, 129, 149, 0.2); text-align: center; position: relative; z-index: 3;
+        }
+        .message-box::before { content: "💌"; font-size: 3rem; display: block; margin-bottom: 1rem; }
+
+        /* --- GALLERY GRID --- */
+        .gallery-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px; margin-top: 2rem;
+        }
+        .gallery-item {
+            width: 100%; height: 200px; object-fit: cover; border-radius: 15px;
+            transition: transform 0.3s ease; box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+        .gallery-item:hover { transform: scale(1.05); }
+
+        /* --- BOOK ALBUM --- */
+        .book-wrapper {
+            display: flex; justify-content: center; align-items: center;
+            perspective: 1500px; margin-top: 2rem; position: relative;
+            height: 600px; 
+        }
+        .book {
+            width: var(--book-width); height: var(--book-height); position: relative;
+            transform-style: preserve-3d; cursor: pointer;
+        }
+        .page {
+            position: absolute; width: 100%; height: 100%; top: 0; left: 0;
+            transform-origin: left center; transition: transform 1s cubic-bezier(0.645, 0.045, 0.355, 1);
+            background-color: white; 
+            border-radius: 0 15px 15px 0; box-shadow: 0 3px 10px rgba(132, 132, 132, 0.1);
+            display: flex; flex-direction: column; align-items: center; padding: 20px;
+            border: 1px solid #eee;
+        }
+        .page.cover { background: var(--primary-color); color: white; justify-content: center; border-radius: 5px 15px 15px 5px; z-index: 10; }
+        .page img { width: 100%; height: 80%; object-fit: cover; border-radius: 5px; margin-bottom: 15px; border: 1px solid #eee; }
+        .page-caption { font-family: 'Arial', sans-serif; font-size: 1.5rem; color: var(--text-color); font-weight: bold; }
+        .page.flipped { transform: rotateY(-160deg); box-shadow: 5px 5px 15px rgba(0,0,0,0.05); }
+        
+        .reset-btn {
+            margin-top: 20px; padding: 10px 20px; background: transparent; border: 2px solid var(--primary-color);
+            color: var(--primary-color); border-radius: 30px; cursor: pointer; font-family: 'Arial', sans-serif; display: none;
+        }
+        .reset-btn:hover { background: var(--bg-color); }
+
+        /* --- SENTER AJAIB --- */
+        #spotlight-container {
+            position: relative; width: 100%; height: 400px;
+            background: url('assets/img/momen1.jpg'); 
+            background-size: cover; background-position: center;
+            border-radius: 20px; overflow: hidden; cursor: none;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        #spotlight-mask {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle at var(--x, 50%) var(--y, 50%), transparent 50px, rgba(0, 0, 0, 0.98) 120px);
+            z-index: 2; pointer-events: none;
+        }
+        .hidden-content { position: absolute; width: 100%; height: 100%; z-index: 1; }
+        .hidden-content span {
+            position: absolute; font-weight: bold; font-size: 1.2rem;
+            text-shadow: 0 0 10px rgba(255, 183, 178, 0.8); white-space: nowrap; color: white;
+        }
+
+        /* --- LIST --- */
+        .reasons-list { list-style: none; margin-top: 1rem; }
+        .reasons-list li { background: #fff; margin: 10px 0; padding: 15px; border-radius: 10px; display: flex; align-items: center; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .reasons-list li::before { content: '❤️'; margin-right: 15px; }
+
+        /* --- PUZZLE --- */
+        .puzzle-wrapper { display: flex; flex-direction: column; align-items: center; margin-top: 2rem; }
+        #puzzle-container { 
+            display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr);
+            width: var(--puzzle-size); height: var(--puzzle-size);
+            border: 3px solid var(--primary-color); border-radius: 10px; overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1); 
+        }
+        .puzzle-piece { 
+            width: 100%; height: 100%; 
+            background-image: url('assets/img/test.jpg'); /* Pastikan path ini benar */
+            background-size: var(--puzzle-size) var(--puzzle-size);
+            cursor: pointer; transition: transform 0.2s, border 0.2s; border: 1px solid #fff0f5; 
+        }
+        .puzzle-piece.selected { border: 2px solid var(--primary-color); transform: scale(0.95); z-index: 2; }
+        #puzzle-success-message { display: none; margin-top: 20px; padding: 20px; background: #fff; border-radius: 15px; border: 2px solid var(--primary-color); text-align: center; animation: popUp 0.5s ease-out; }
+
+        /* --- PHOTOBOOTH 4 FRAME --- */
+        .booth-container { display: flex; flex-direction: column; align-items: center; gap: 15px; }
+        .booth-frame {
+            position: relative; width: 500px; height: 375px; 
+            background: #000; border: 10px solid white; border-radius: 10px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2); overflow: hidden;
+        }
+        #video-feed, #photo-result {
+            width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1);
+        }
+        #photo-result { width: 100%; height: auto; display: none; border-radius: 5px; transform: none; } 
+        
+        #countdown-overlay {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            font-size: 5rem; font-weight: bold; color: white;
+            text-shadow: 0 0 20px rgba(216, 129, 149, 1);
+            animation: pulse 1s infinite; z-index: 10; font-family: 'Arial', sans-serif;
+        }
+
+        @keyframes pulse {
+            0% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+            50% { transform: translate(-50%, -50%) scale(1.5); opacity: 0.8; }
+            100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+        }
+
+        #mini-previews { display: flex; gap: 10px; height: 60px; margin-top: 10px; }
+        .mini-pic {
+            width: 60px; height: 60px; object-fit: cover; border: 2px solid white;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2); border-radius: 5px; transform: scaleX(-1);
+        }
+
+        .booth-controls { display: flex; gap: 10px; margin-top: 10px; }
+        .booth-btn {
+            background: var(--primary-color); color: white; border: none; padding: 12px 25px;
+            border-radius: 30px; cursor: pointer; font-family: 'Arial', sans-serif; font-weight: bold;
+            transition: 0.2s; text-decoration: none;
+        }
+        .booth-btn:hover { background: #c06c80; transform: scale(1.05); }
+        .booth-btn.secondary { background: white; color: var(--primary-color); border: 2px solid var(--primary-color); }
+
+        /* --- MUSIC --- */
+        .music-control { position: fixed; bottom: 20px; right: 20px; background: white; padding: 10px; border-radius: 50%; box-shadow: 0 5px 15px rgba(0,0,0,0.1); cursor: pointer; z-index: 100; }
+
+        
+        /* --- ANIMATIONS --- */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes bounce { 0%, 20%, 50%, 80%, 100% {transform: translateY(0);} 40% {transform: translateY(-10px);} 60% {transform: translateY(-5px);} }
+        @keyframes popUp { from { transform: scale(0.5); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+        /* Responsive */
+        @media (min-width: 600px) { :root { --puzzle-size: 450px; } }
+        @media (max-width: 600px) { 
+            header h1 { font-size: 3rem; } 
+            :root { --book-width: 260px; --book-height: 360px; }
+            .book-wrapper { height: 420px; }
+            .booth-frame { width: 320px; height: 400px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="overlay-start">
+        <div class="overlay-content">
+            <h1>Hai Sayang! ❤️</h1>
+            <p>Ada sesuatu spesial buat kamu...</p>
+            <button class="start-btn" onclick="startJourney()">Buka Sekarang 💌</button>
+        </div>
+    </div>
+
+    <div id="memory-rain-container"></div>
+
+    <audio id="bgMusic" loop>
+        <source src="assets/music/music.mp3" type="audio/mpeg">
+    </audio>
+    
+    <div class="music-control" onclick="toggleMusic()">
+        🎵
+    </div>
+
+    <header id="home">
+        <h1>Happy Birthday,<br>Sayang ❤️</h1>
+        <p>Scroll ke bawah ya...</p>
+        <div class="scroll-down">↓</div>
+    </header>
+
+    <div class="container">
+        
+        <section class="section">
+            <div class="message-box">
+                <h2>Untuk Pacar aku yang sangat amat cantik</h2>
+                <p>
+                    Selamat ulang tahun yaa! Dini hari ini umur kamu bertambah jadi 20,, selamat yaa sayanggg. Aku cuma mau bilang Makasih banyak yaa udah jadi pasangan aku, udah jadi bagian dari hidup aku.
+                    Semoga dengan bertambahnya usia kamu, kamu semakin dewasa. Semoga semua kebahagiaan, semua yang kamu mau akan tercapai ya sayangg. Aku akan selalu support kamu sayang sampe kapanpun.
+                    Kamu udah jadi alasan aku tersenyum setiap hari. Makasih banyak ya sayangg. I love you more than words can say. ✨
+                </p>
+            </div>
+        </section>
+
+        <section class="section">
+            <h2 style="text-align: center;">Momen Indah Kita 📸</h2>
+            <div class="gallery-grid">
+                <img src="assets/img/momen4.jpg" class="gallery-item" alt="Foto 1">
+                <img src="assets/img/momen3.jpg" class="gallery-item" alt="Foto 2">
+                <img src="assets/img/momen2.jpg" class="gallery-item" alt="Foto 3">
+                <img src="assets/img/momen1.jpg" class="gallery-item" alt="Foto 4">
+            </div>
+        </section>
+
+        <section class="section">
+            <h2 style="text-align: center;">Album Kecil Kita 📖</h2>
+            <p style="text-align: center; font-size: 0.9rem; margin-bottom: 1rem;">(Klik buku nya sampe habis ya sayang)</p>
+            
+            <div class="book-wrapper">
+                <div class="book" onclick="nextPage()">
+                    
+                    <div class="page cover">
+                        <p style="font-size: 3rem;">❤️</p>
+                    </div>
+
+                    <div class="page"><img src="assets/img/album1.jpg" alt="Foto"></div>
+                    <div class="page"><img src="assets/img/album2.jpg" alt="Foto"></div>
+                    <div class="page"><img src="assets/img/album3.jpg" alt="Foto"></div>
+                    <div class="page"><img src="assets/img/album4.jpg" alt="Foto"></div>
+                    <div class="page"><img src="assets/img/album5.jpg" alt="Foto"></div>
+                    <div class="page"><img src="assets/img/album6.jpg" alt="Foto"></div>
+                    <div class="page"><img src="assets/img/album7.jpg" alt="Foto"></div>
+                    <div class="page"><img src="assets/img/album8.jpg" alt="Foto"></div>
+                    <div class="page"><img src="assets/img/album9.jpg" alt="Foto"></div>
+                    <div class="page"><img src="assets/img/album10.jpg" alt="Foto"></div>
+                    <div class="page"><img src="assets/img/album11.jpg" alt="Foto"></div>
+                    <div class="page"><img src="assets/img/album12.jpg" alt="Foto"></div>
+                    <div class="page"><img src="assets/img/album13.jpg" alt="Foto"></div>
+                    <div class="page"><img src="assets/img/album14.jpg" alt="Foto"></div>
+                    <div class="page"><img src="assets/img/album15.jpg" alt="Foto"></div>
+                    <div class="page"><img src="assets/img/album16.jpg" alt="Foto"></div>
+                    <div class="page"><img src="assets/img/album17.jpg" alt="Foto"></div>
+                    <div class="page"><img src="assets/img/album18.jpg" alt="Foto"></div>
+                    <div class="page"><img src="assets/img/album19.jpg" alt="Foto"></div>
+                    
+                </div>
+            </div>
+            
+            <div style="text-align: center;">
+                <button class="reset-btn" onclick="resetBook()">Baca Lagi ↺</button>
+            </div>
+        </section>
+
+        <section class="section">
+            <h2 style="text-align: center; margin-bottom: 10px;">Cari Pesan Rahasia 🔦</h2>
+            <p style="text-align: center; font-size: 0.9rem; margin-bottom: 20px;">(Gerakkan kursor / sentuh layar di kotak hitam untuk melihat isinya)</p>
+
+            <div id="spotlight-container" onmousemove="moveSpotlight(event)" ontouchmove="moveSpotlight(event)">
+                <div id="spotlight-mask"></div>
+                <div class="hidden-content">
+                    <span style="top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 1.5rem; color: black;">I Love You!</span>
+                    <span style="top: 20%; left: 20%; color: black;">Cantik ❤️</span>
+                    <span style="bottom: 20%; right: 20%; color: black;">Sayangku ❤️</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="section">
+            <h2 style="text-align: center;">10 Hal Tentang Pacar aku yang Cantik Banget 🥰</h2>
+            <ul class="reasons-list">
+                <li>Kamu cantikk bangett.</li>
+                <li>Kamu selalu bisa bawa hal hal positif buat aku.</li>
+                <li>Kamu yang udah sabar banget ngadepin aku.</li>
+                <li>Mata kamu yang buat aku gabisa lama lama liat kamu.</li>
+                <li>Senyum kamu yang bikin aku salting banget.</li>
+                <li>Wangi parfum melati kamu yang khas "hihihi" kuntilanak.</li>
+                <li>Cara kamu semangatin aku pas lagi ngerasa down.</li>
+                <li>Kamu yang udah ajarin aku untuk ramah ke orang.</li>
+                <li>Kamu yang selalu bisa ngebawa spark untuk hubungan kita.</li>
+                <li>Kamu yang udah ngebuat aku jadi lebih baik.</li>
+            </ul>
+        </section>
+
+        <section class="section">
+            <h2 style="text-align: center;">Main Puzzle Yuk Sayang! 🧩</h2>
+            <p style="text-align: center; margin-bottom: 1rem;">Klik satu kotak, lalu klik kotak lain untuk menukar posisinya sampai gambarnya benar.</p>
+            <div class="puzzle-wrapper">
+                <div id="puzzle-container"></div>
+                <div id="puzzle-success-message">
+                    <h3>Yey Keren Banget Pacar akuu! 🎉</h3>
+                </div>
+            </div>
+        </section>
+
+        <section class="section">
+            <h2 style="text-align: center;">Photobooth Buat Pacar aku yang Cantik Banget</h2>
+            <p style="text-align: center; font-size: 0.9rem; margin-bottom: 20px;">Siap-siap 4 pose lucu ya! Timer 3 detik.</p>
+
+            <div class="booth-container">
+                <div class="booth-frame">
+                    <video id="video-feed" autoplay playsinline></video>
+                    
+                    <div id="countdown-overlay" style="display:none;">3</div>
+
+                    <img id="photo-result" src="" alt="Hasil Foto">
+                    
+                    <canvas id="photo-canvas" style="display:none;"></canvas>
+                </div>
+
+                <div id="mini-previews"></div>
+
+                <div class="booth-controls">
+                    <button id="btn-start" class="booth-btn" onclick="startPhotoSession()">Mulai 4 Pose! 📷</button>
+                    <button id="btn-retake" class="booth-btn secondary" style="display:none;" onclick="resetCamera()">Foto Ulang ↺</button>
+                    <a id="btn-download" class="booth-btn" style="display:none;" download="photobooth-kita.png">Simpan Kolase 💾</a>
+                </div>
+            </div>
+        </section>
+        
+        <footer style="text-align: center; padding: 2rem; color: #888;">
+            <p>Made with ❤️ by Bintang</p>
+        </footer>
+
+    </div>
+
+    <script>
+        // --- 1. SCROLL ANIMATION ---
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('visible');
+                }
+            });
+        }, { threshold: 0.1 });
+
+        document.querySelectorAll('.section').forEach(section => {
+            observer.observe(section);
+        });
+
+        // --- 2. CONFETTI EFFECT ---
+        function launchConfetti() {
+            confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+        }
+
+        // --- 3. SURPRISE BUTTON ---
+        function showSurprise() {
+            const div = document.getElementById('surprise-div');
+            if (div.style.display === "none" || div.style.display === "") {
+                div.style.display = "block";
+                launchConfetti();
+                div.scrollIntoView({ behavior: 'smooth' });
+            }
+        }
+
+        // --- 4. MUSIC CONTROL ---
+        const audio = document.getElementById('bgMusic');
+        let isPlaying = false;
+        function toggleMusic() {
+            if (isPlaying) {
+                audio.pause(); isPlaying = false; document.querySelector('.music-control').innerHTML = "🎵";
+            } else {
+                audio.play(); isPlaying = true; document.querySelector('.music-control').innerHTML = "⏸️";
+            }
+        }
+
+        // --- LOGIKA PEMBUKA (START) ---
+        function startJourney() {
+            const overlay = document.getElementById('overlay-start');
+            const audio = document.getElementById('bgMusic');
+            
+            overlay.style.opacity = '0';
+            setTimeout(() => { overlay.style.display = 'none'; }, 1000);
+
+            audio.play().then(() => {
+                isPlaying = true;
+                document.querySelector('.music-control').innerHTML = "⏸️";
+            }).catch(error => {
+                console.log("Autoplay dicegah browser, user harus interaksi dulu.");
+            });
+            
+            launchConfetti();
+        }
+
+        // --- 5. RAIN OF MEMORIES ---
+        const rainImages = [
+            'assets/img/rain1.jpg', 
+            'assets/img/rain2.jpg',
+            'assets/img/rain3.jpg'
+        ];
+
+        function createRainDrop() {
+            const container = document.getElementById('memory-rain-container');
+            const img = document.createElement('img');
+            img.src = rainImages[Math.floor(Math.random() * rainImages.length)];
+            img.classList.add('rain-drop');
+            const size = Math.random() * 60 + 40;
+            img.style.width = `${size}px`;
+            img.style.left = `${Math.random() * 100}vw`;
+            const duration = Math.random() * 5 + 5;
+            img.style.animationDuration = `${duration}s`;
+            container.appendChild(img);
+            setTimeout(() => { img.remove(); }, duration * 1000);
+        }
+
+        // --- LOGIKA SENTER AJAIB ---
+        function moveSpotlight(e) {
+            const container = document.getElementById('spotlight-container');
+            const mask = document.getElementById('spotlight-mask');
+            const rect = container.getBoundingClientRect();
+            
+            let clientX, clientY;
+            if(e.touches) {
+                clientX = e.touches[0].clientX;
+                clientY = e.touches[0].clientY;
+            } else {
+                clientX = e.clientX;
+                clientY = e.clientY;
+            }
+
+            const x = clientX - rect.left;
+            const y = clientY - rect.top;
+
+            mask.style.setProperty('--x', x + 'px');
+            mask.style.setProperty('--y', y + 'px');
+        }
+
+        // --- 6. PUZZLE FEATURE ---
+        const puzzleContainer = document.getElementById('puzzle-container');
+        let puzzlePieces = [];
+        const correctOrder = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+        let currentOrder = [...correctOrder];
+        let selectedPiece = null;
+
+        function shuffleArray(array) {
+             for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            if(JSON.stringify(array) === JSON.stringify(correctOrder)) shuffleArray(array);
+        }
+
+        function createPuzzle() {
+            shuffleArray(currentOrder);
+            puzzleContainer.innerHTML = '';
+            puzzlePieces = [];
+            for (let i = 0; i < 9; i++) {
+                const piece = document.createElement('div');
+                piece.classList.add('puzzle-piece');
+                piece.dataset.index = i;
+                piece.style.backgroundImage = "url('assets/img/puzzle.jpg')"; // Pastikan path benar
+                
+                const row = Math.floor(correctOrder[i] / 3);
+                const col = correctOrder[i] % 3;
+                piece.style.backgroundPosition = `${col * 50}% ${row * 50}%`;
+                piece.addEventListener('click', handlePieceClick);
+                puzzlePieces.push(piece);
+            }
+            currentOrder.forEach(index => { puzzleContainer.appendChild(puzzlePieces[index]); });
+        }
+
+        function handlePieceClick(e) {
+            const clickedPiece = e.target;
+            if (!selectedPiece) {
+                selectedPiece = clickedPiece;
+                clickedPiece.classList.add('selected');
+            } else if (selectedPiece === clickedPiece) {
+                selectedPiece.classList.remove('selected');
+                selectedPiece = null;
+            } else {
+                swapPieces(selectedPiece, clickedPiece);
+                selectedPiece.classList.remove('selected');
+                selectedPiece = null;
+                checkWin();
+            }
+        }
+
+        function swapPieces(piece1, piece2) {
+            const tempNextSibling = piece1.nextSibling === piece2 ? piece1 : piece1.nextSibling;
+            puzzleContainer.insertBefore(piece1, piece2);
+            puzzleContainer.insertBefore(piece2, tempNextSibling);
+        }
+
+        function checkWin() {
+            const currentDomOrder = Array.from(puzzleContainer.children).map(piece => parseInt(piece.dataset.index));
+            if (JSON.stringify(currentDomOrder) === JSON.stringify(correctOrder)) {
+                document.getElementById('puzzle-success-message').style.display = 'block';
+                launchConfetti();
+                Array.from(puzzleContainer.children).forEach(piece => {
+                    piece.style.pointerEvents = 'none';
+                    piece.style.border = 'none';
+                });
+            }
+        }
+
+        // --- 7. BOOK ALBUM LOGIC ---
+        let currentPage = 0;
+        const pages = document.querySelectorAll('.page');
+        const totalPages = pages.length;
+        const resetBtn = document.querySelector('.reset-btn');
+
+        function initBook() {
+            pages.forEach((page, index) => {
+                page.style.zIndex = totalPages - index;
+            });
+        }
+        initBook();
+
+        function nextPage() {
+            if (currentPage < totalPages) {
+                const activePage = pages[currentPage];
+                activePage.classList.add('flipped');
+                activePage.style.zIndex = 100 + currentPage;
+                currentPage++;
+                
+                if (currentPage === totalPages) {
+                    resetBtn.style.display = 'inline-block';
+                }
+            }
+        }
+
+        function resetBook() {
+            pages.forEach(page => { page.classList.remove('flipped'); });
+            setTimeout(() => { initBook(); }, 500);
+            currentPage = 0;
+            resetBtn.style.display = 'none';
+        }
+
+        // --- 8. PHOTOBOOTH 4 FRAME LOGIC ---
+        let videoStream = null;
+        let capturedImages = []; 
+
+        async function startPhotoSession() {
+            const video = document.getElementById('video-feed');
+            const btnStart = document.getElementById('btn-start');
+            const previews = document.getElementById('mini-previews');
+            const resultImg = document.getElementById('photo-result');
+            const btnRetake = document.getElementById('btn-retake');
+            const btnDownload = document.getElementById('btn-download');
+
+            resultImg.style.display = 'none';
+            video.style.display = 'block';
+            previews.innerHTML = ''; 
+            capturedImages = [];
+            btnStart.style.display = 'none';
+            btnRetake.style.display = 'none';
+            btnDownload.style.display = 'none';
+
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
+                videoStream = stream;
+                video.srcObject = stream;
+                setTimeout(() => takeSequence(4), 1000); 
+            } catch (err) {
+                alert("Gagal akses kamera. Izinkan dulu ya!");
+                btnStart.style.display = 'inline-block';
+            }
+        }
+
+        function takeSequence(count) {
+            if (count > 0) {
+                runCountdown(3, () => {
+                    captureSingleFrame();
+                    takeSequence(count - 1); 
+                });
+            } else {
+                finishSession();
+            }
+        }
+
+        function runCountdown(seconds, callback) {
+            const overlay = document.getElementById('countdown-overlay');
+            overlay.style.display = 'block';
+            overlay.innerText = seconds;
+
+            const interval = setInterval(() => {
+                seconds--;
+                if (seconds > 0) {
+                    overlay.innerText = seconds;
+                } else {
+                    clearInterval(interval);
+                    overlay.style.display = 'none';
+                    callback(); 
+                }
+            }, 1000);
+        }
+
+        function captureSingleFrame() {
+            const video = document.getElementById('video-feed');
+            const canvas = document.createElement('canvas');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            const ctx = canvas.getContext('2d');
+            
+            ctx.translate(canvas.width, 0);
+            ctx.scale(-1, 1);
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            
+            const dataUrl = canvas.toDataURL('image/png');
+            capturedImages.push(dataUrl);
+
+            const imgMini = document.createElement('img');
+            imgMini.src = dataUrl;
+            imgMini.className = 'mini-pic';
+            document.getElementById('mini-previews').appendChild(imgMini);
+            
+            video.style.opacity = 0.5;
+            setTimeout(() => video.style.opacity = 1, 200);
+        }
+
+        function finishSession() {
+            const video = document.getElementById('video-feed');
+            const finalCanvas = document.getElementById('photo-canvas');
+            if (videoStream) videoStream.getTracks().forEach(track => track.stop());
+
+            const w = 640; 
+            const h = 480; 
+            const gap = 30; 
+            const border = 50; 
+            const footer = 250; 
+
+            finalCanvas.width = (w * 2) + gap + (border * 2);
+            finalCanvas.height = (h * 2) + gap + (border * 2) + footer;
+            
+            const ctx = finalCanvas.getContext('2d');
+
+            ctx.fillStyle = "white";
+            ctx.fillRect(0, 0, finalCanvas.width, finalCanvas.height);
+
+            let loaded = 0;
+            capturedImages.forEach((src, i) => {
+                const img = new Image();
+                img.onload = () => {
+                    const col = i % 2;
+                    const row = Math.floor(i / 2);
+                    const x = border + (col * (w + gap));
+                    const y = border + (row * (h + gap));
+
+                    ctx.drawImage(img, x, y, w, h);
+                    ctx.strokeStyle = "#eee";
+                    ctx.lineWidth = 4;
+                    ctx.strokeRect(x, y, w, h);
+
+                    loaded++;
+                    if (loaded === 4) {
+                        finalizeCanvas(ctx, finalCanvas, footer);
+                    }
+                };
+                img.src = src;
+            });
+        }
+
+        function finalizeCanvas(ctx, canvas, footerHeight) {
+            const textX = canvas.width / 2;
+            const textY = canvas.height - (footerHeight / 1.5); 
+
+            // Font sudah diganti ke Arial
+            ctx.font = "bold 60px Arial"; 
+            ctx.fillStyle = "black"; 
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            
+            ctx.fillText("Valen's Birthday", textX, textY);
+            
+            ctx.font = "30px Arial";
+            ctx.fillStyle = "#888";
+            ctx.fillText(new Date().toLocaleDateString(), textX, textY + 60);
+
+            const finalData = canvas.toDataURL('image/png');
+            const resultImg = document.getElementById('photo-result');
+            const video = document.getElementById('video-feed');
+            
+            video.style.display = 'none';
+            resultImg.src = finalData;
+            resultImg.style.display = 'block';
+
+            document.getElementById('btn-retake').style.display = 'inline-block';
+            const btnDown = document.getElementById('btn-download');
+            btnDown.href = finalData;
+            btnDown.style.display = 'inline-block';
+        }
+
+        function resetCamera() {
+            startPhotoSession();
+        }
+
+        // --- GLOBAL WINDOW ONLOAD ---
+        window.onload = function() {
+            setInterval(createRainDrop, 800);
+            createPuzzle();
+            setTimeout(launchConfetti, 1000);
+        }
+    </script>
+</body>
+</html>
